@@ -90,5 +90,57 @@ def ui(host: str = "127.0.0.1", port: int = 8000):
     uvicorn.run("smra.api:app", host=host, port=port, log_level="info")
 
 
+@app.command("self-audit")
+def self_audit(
+    export: Path = typer.Argument(..., help="Fichier ou dossier d'export officiel de la plateforme"),
+    platform: Optional[str] = typer.Option(None, "--platform", "-p",
+        help="linkedin|facebook|instagram|x|tiktok (déduit du nom de fichier sinon)"),
+    workspace: Path = typer.Option(Path("research_missions"), "--workspace", "-w"),
+):
+    """Audit de profil sur VOS propres comptes, à partir des exports officiels.
+
+    Aucune capture automatisée : les données viennent de « Télécharger vos données ».
+    """
+    from smra.importers import UnsupportedExport, import_directory, import_export
+    from smra.models import Platform
+    from smra.self_audit import build_self_audit, write_self_audit
+
+    plat = None
+    if platform:
+        try:
+            plat = Platform(platform.lower())
+        except ValueError:
+            console.print(f"[red]Plateforme inconnue : {platform}[/red]")
+            raise typer.Exit(code=1)
+
+    try:
+        if export.is_dir():
+            records = import_directory(export, plat)
+        else:
+            records = import_export(export, plat)
+    except UnsupportedExport as exc:
+        console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1)
+
+    if not records:
+        console.print("[yellow]Aucun contenu importé — vérifiez le format de l'export.[/yellow]")
+        raise typer.Exit(code=1)
+
+    audit = build_self_audit(records, platform_label=platform or "auto")
+    written = write_self_audit(audit, records, workspace)
+
+    console.print(Panel.fit(
+        f"[bold]Contenus analysés :[/bold] {audit['posts']}\n"
+        f"[bold]Plateformes :[/bold] {audit['per_platform']}\n"
+        f"[bold]Période :[/bold] {str(audit['date_min'])[:10]} → {str(audit['date_max'])[:10]}\n"
+        f"[bold]Cadence :[/bold] {audit['posts_per_month']} publications/mois\n"
+        f"[bold]Sentiment :[/bold] {audit['sentiment']}",
+        title="Audit de profil — mes comptes",
+    ))
+    console.print(f"Livrables : {workspace}/self_audit/")
+    for f in written:
+        console.print(f"  • {f}")
+
+
 if __name__ == "__main__":
     app()

@@ -60,6 +60,27 @@ Les livrables d'une mission sont écrits dans `research_missions/<mission_id>/`.
 
 ---
 
+## Audit de profil (mes propres comptes)
+
+Pour analyser **vos** comptes, la voie conforme est l'export officiel de chaque plateforme
+(« Télécharger vos données ») — pas de capture automatisée, aucun risque de bannissement :
+
+| Plateforme | Où télécharger | Format |
+|---|---|---|
+| LinkedIn | Paramètres → Confidentialité des données → Obtenir une copie | CSV (`Shares.csv`) |
+| Facebook | Paramètres → Vos informations Facebook → Télécharger vos informations | JSON (`your_posts_1.json`) |
+| Instagram | Centre des comptes → Télécharger vos informations | JSON (`posts_1.json`) |
+| TikTok | Paramètres → Compte → Télécharger vos données | JSON (`user_data.json`) |
+| X | Paramètres → Votre compte → Télécharger une archive | JS (`tweets.js`) |
+
+```bash
+PYTHONPATH=. .venv/Scripts/python -m smra.cli self-audit ~/Downloads/mon_export
+# ou pour un fichier précis :  self-audit ~/Downloads/Shares.csv --platform linkedin
+```
+
+Produit `research_missions/self_audit/` : `report.md`, `audit.json`, `dataset.csv`,
+`dataset.json`, `evidence_manifest.json`. Exemples de formats dans `examples/sample_exports/`.
+
 ## Architecture
 
 ```
