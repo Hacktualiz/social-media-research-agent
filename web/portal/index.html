@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Social Media Research Agent — Portail</title>
+<style>
+  :root{
+    --bg:#0b1020; --card:#141a30; --card2:#1b2340; --line:#26304f;
+    --fg:#e8ecf7; --mut:#93a0c4; --acc:#6c8cff; --acc2:#22d3a6;
+    --warn:#f0b429; --bad:#ff6b6b; --ok:#22d3a6;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,sans-serif;background:
+    radial-gradient(1200px 600px at 80% -10%,#1c2a55 0%,transparent 60%),var(--bg);color:var(--fg)}
+  header{padding:28px 32px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px}
+  .logo{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,var(--acc),var(--acc2));
+    display:grid;place-items:center;font-weight:800;color:#08122b}
+  h1{font-size:20px;margin:0}
+  .sub{color:var(--mut);font-size:13px}
+  main{max-width:1080px;margin:0 auto;padding:28px 24px 80px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:820px){.grid{grid-template-columns:1fr}}
+  .card{background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--line);
+    border-radius:16px;padding:20px}
+  label{display:block;font-size:12px;color:var(--mut);margin:12px 0 6px;text-transform:uppercase;letter-spacing:.06em}
+  input,textarea,select{width:100%;background:#0e1428;border:1px solid var(--line);color:var(--fg);
+    border-radius:10px;padding:10px 12px;font-size:14px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+  .chip{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;
+    color:var(--mut);user-select:none}
+  .chip.on{background:rgba(108,140,255,.16);border-color:var(--acc);color:var(--fg)}
+  button{margin-top:20px;width:100%;padding:13px;border:0;border-radius:12px;cursor:pointer;
+    background:linear-gradient(135deg,var(--acc),var(--acc2));color:#08122b;font-weight:700;font-size:15px}
+  button:disabled{opacity:.6;cursor:progress}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+  th{color:var(--mut);font-weight:600}
+  .badge{padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600}
+  .AVAILABLE{background:rgba(34,211,166,.16);color:var(--ok)}
+  .LIMITED{background:rgba(240,180,41,.16);color:var(--warn)}
+  .UNAVAILABLE{background:rgba(255,107,107,.16);color:var(--bad)}
+  .WAITING_FOR_HUMAN{background:rgba(255,140,60,.18);color:#ff9d4d}
+  pre{background:#0e1428;border:1px solid var(--line);border-radius:12px;padding:16px;overflow:auto;
+    max-height:420px;font-size:12.5px;white-space:pre-wrap}
+  .status{font-size:13px;color:var(--mut);margin-top:10px;min-height:18px}
+  a.dl{display:inline-block;margin:10px 8px 0 0;padding:9px 14px;border-radius:10px;
+    background:#0e1428;border:1px solid var(--line);color:var(--acc);text-decoration:none;font-size:13px}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">SM</div>
+  <div>
+    <h1>Social Media Research Agent</h1>
+    <div class="sub">Recherche, vérification et analyse des réseaux sociaux — résultats sourcés et vérifiables</div>
+  </div>
+</header>
+<main>
+  <div class="grid">
+    <div class="card">
+      <h3 style="margin-top:0">Nouvelle mission</h3>
+      <label>Sujet</label>
+      <input id="subject" placeholder="ex : vibe coding" value="vibe coding">
+      <label>Objectif</label>
+      <textarea id="objective" rows="2">Identifier les tendances, les principaux créateurs et les préoccupations des utilisateurs.</textarea>
+      <label>Plateformes</label>
+      <div class="chips" id="platforms"></div>
+      <div class="grid" style="grid-template-columns:1fr 1fr;margin-top:6px">
+        <div><label>Période (jours)</label><input id="period" type="number" value="30" min="1" max="365"></div>
+        <div><label>Langue</label>
+          <select id="language"><option value="fr">Français</option><option value="en">English</option></select>
+        </div>
+      </div>
+      <button id="run">Lancer la recherche</button>
+      <div class="status" id="status"></div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Résultat</h3>
+      <div id="resultEmpty" class="sub">Aucune mission pour l'instant.</div>
+      <div id="result" class="hidden">
+        <div id="statusBadge"></div>
+        <p id="summary" class="sub"></p>
+        <table id="coverage"><thead><tr><th>Plateforme</th><th>Méthode</th><th>Statut</th></tr></thead><tbody></tbody></table>
+        <div id="downloads"></div>
+        <label>Rapport</label>
+        <pre id="report">—</pre>
+      </div>
+    </div>
+  </div>
+</main>
+<script>
+const PLATFORMS = ["linkedin","tiktok","youtube","instagram","facebook","x","reddit"];
+const selected = new Set(["linkedin","tiktok","youtube","reddit","x"]);
+const chips = document.getElementById("platforms");
+PLATFORMS.forEach(p=>{
+  const el=document.createElement("div");
+  el.className="chip"+(selected.has(p)?" on":""); el.textContent=p; el.dataset.p=p;
+  el.onclick=()=>{ selected.has(p)?selected.delete(p):selected.add(p); el.classList.toggle("on"); };
+  chips.appendChild(el);
+});
+const statusEl=document.getElementById("status");
+document.getElementById("run").onclick=async()=>{
+  const btn=document.getElementById("run"); btn.disabled=true; statusEl.textContent="Recherche en cours…";
+  try{
+    const body={subject:document.getElementById("subject").value, objective:document.getElementById("objective").value,
+      platforms:[...selected], period_days:parseInt(document.getElementById("period").value||"30"),
+      language:document.getElementById("language").value};
+    const r=await fetch("/api/missions",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    const data=await r.json();
+    if(!r.ok) throw new Error(data.detail||"Erreur");
+    statusEl.textContent="Terminé.";
+    document.getElementById("resultEmpty").classList.add("hidden");
+    document.getElementById("result").classList.remove("hidden");
+    const b=document.getElementById("statusBadge");
+    b.innerHTML=`<span class="badge ${data.final_status==='success'?'AVAILABLE':data.final_status==='partial'?'LIMITED':'UNAVAILABLE'}">${data.final_status.toUpperCase()}</span>`;
+    document.getElementById("summary").textContent=data.status_summary+" — "+data.retained+" contenus retenus.";
+    const tb=document.querySelector("#coverage tbody"); tb.innerHTML="";
+    data.coverage.forEach(c=>{ tb.innerHTML+=`<tr><td>${c.platform}</td><td>${c.access_method}</td><td><span class="badge ${c.status}">${c.status}</span></td></tr>`; });
+    const t=data.access_token, mid=data.mission_id;
+    document.getElementById("downloads").innerHTML=
+      `<a class="dl" href="/api/missions/${mid}/dataset.csv?token=${t}">⬇ dataset.csv</a>`+
+      `<a class="dl" href="#" onclick="loadReport('${mid}','${t}');return false;">📄 Voir le rapport</a>`;
+  }catch(e){ statusEl.textContent="Échec : "+e.message; }
+  finally{ btn.disabled=false; }
+};
+async function loadReport(mid,t){
+  const r=await fetch(`/api/missions/${mid}/report?token=${t}`);
+  document.getElementById("report").textContent=await r.text();
+}
+</script>
+</body>
+</html>
